@@ -1,134 +1,182 @@
 import { MouseEvent } from 'react';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import { Air, WaterDrop } from '@mui/icons-material';
 import { FullDayWeather } from '../types/Weather';
+import { glassCard } from '../styles/card';
+import WeatherIcon from './WeatherIcon';
 
 interface Props {
   d: FullDayWeather,
   i: number
-  handleDetailClick: (e: MouseEvent<HTMLElement>, d: FullDayWeather) => void, 
+  handleDetailClick: (e: MouseEvent<HTMLElement>, d: FullDayWeather) => void,
+}
+
+interface PeriodProps {
+  area: 'day' | 'night',
+  temperature: number,
+  shortForecast: string,
+  precip?: number | null,
+  wind: string,
+  fullWidthOnPhone?: boolean,
+}
+
+function Period({ area, temperature, shortForecast, precip, wind, fullWidthOnPhone }: PeriodProps) {
+  const isDay = area === 'day';
+  const labelSx = { fontWeight: 600, lineHeight: 1.6, letterSpacing: '.1em' };
+
+  return (
+    <Box
+      sx={{
+        gridArea: area,
+        gridColumn: fullWidthOnPhone ? { xs: '1 / -1', sm: area } : undefined,
+        minWidth: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        '--wx-size': { xs: '56px', sm: '76px', lg: '92px' },
+        '--wx-gap': '4px',
+      }}
+    >
+      {/* Phones: label sits above the row, centered on the seam between icon and details */}
+      <Typography
+        variant='overline'
+        color='primary.dark'
+        sx={{
+          ...labelSx,
+          display: { xs: 'block', sm: 'none' },
+          width: 'max-content',
+          ml: 'calc(var(--wx-size) + var(--wx-gap) / 2)',
+          transform: 'translateX(-50%)',
+        }}
+      >
+        {isDay ? 'Day' : 'Night'}
+      </Typography>
+
+      <Stack
+        // Icon beside the details on phones and tablets; stacked in the narrow desktop columns
+        direction={{ xs: 'row', lg: 'column' }}
+        alignItems='center'
+        spacing={{ xs: 0.5, sm: 2, lg: 0.5 }}
+        sx={{ flex: 1, minWidth: 0, textAlign: { xs: 'left', lg: 'center' } }}
+      >
+        <WeatherIcon shortForecast={shortForecast} isDaytime={isDay} />
+
+        {/* Top-aligned on phones so the temperatures line up across the card */}
+        <Stack sx={{ minWidth: 0, flex: 1, height: { lg: '100%' }, width: '100%', alignSelf: { xs: 'flex-start', sm: 'center', lg: 'stretch' } }}>
+          <Typography variant='overline' color='primary.dark' sx={{ ...labelSx, display: { xs: 'none', sm: 'block' } }}>
+            {isDay ? 'Day' : 'Night'}
+          </Typography>
+
+          <Typography variant='h5' sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+            {temperature}°
+            <Typography component='span' variant='caption' color='text.secondary' sx={{ ml: 0.5 }}>
+              {isDay ? 'high' : 'low'}
+            </Typography>
+          </Typography>
+
+          <Typography variant='body2' sx={{ mt: 0.5 }}>
+            {shortForecast}
+          </Typography>
+
+          <Stack
+            // Stacked where the column is narrow (phones, desktop), side by side on tablets
+            direction={{ xs: 'column', sm: 'row', lg: 'column' }}
+            useFlexGap
+            spacing={{ xs: 0.25, sm: 1.5, lg: 0.25 }}
+            alignItems={{ xs: 'flex-start', sm: 'center' }}
+            color='text.secondary'
+            sx={{ mt: { xs: 0.75, lg: 'auto' }, pt: { lg: 1 }, flexWrap: 'wrap' }}
+          >
+            {!!precip && (
+              <Stack direction='row' alignItems='center' spacing={0.25} title='Chance of precipitation'>
+                <WaterDrop sx={{ fontSize: 14 }} />
+                <Typography variant='caption'>{precip}%</Typography>
+              </Stack>
+            )}
+            <Stack direction='row' alignItems='center' spacing={0.25} title='Wind speed'>
+              <Air sx={{ fontSize: 14 }} />
+              <Typography variant='caption' sx={{ whiteSpace: 'nowrap' }}>{wind}</Typography>
+            </Stack>
+          </Stack>
+        </Stack>
+      </Stack>
+    </Box>
+  );
 }
 
 export default function Day(props: Props) {
-  const { d, i, handleDetailClick } = props;
+  const { d, handleDetailClick } = props;
   const theme = useTheme();
-  const lg = useMediaQuery(theme.breakpoints.up('lg'))
+  const hasDay = d.dayName !== undefined;
 
   return (
     <Paper
-      key={i}
-      elevation={4}
-      sx={lg ? {
-        height: '50em',
-        width: '10em',
-        padding: '.5em',
-        backgroundColor: theme.palette.primary.light
-      } : {
-        padding: '.5em',
-        backgroundColor: theme.palette.primary.light
+      elevation={0}
+      sx={{
+        ...glassCard(theme),
+        flex: { lg: '1 1 0' },
+        minWidth: 0,
+        p: { xs: 2, lg: 1.5 },
+        display: 'grid',
+        gap: { xs: 1.5, sm: 2, lg: 1.5 },
+        gridTemplateColumns: { xs: '1fr 1fr', sm: '7.5em 1fr 1fr', lg: '1fr' },
+        gridTemplateRows: { lg: 'auto 1fr 1fr auto' },
+        gridTemplateAreas: {
+          xs: `"title title" "day night" "btn btn"`,
+          sm: `"title day night" "btn day night"`,
+          lg: `"title" "day" "night" "btn"`,
+        },
       }}
     >
-      <Stack
-        direction={{ xs: 'column', sm: 'row', md: 'row', lg: 'column' }}
-        alignItems={{ xs: 'stretch', sm: 'center', md: 'center', lg: 'stretch' }}
-        justifyContent={{ xs: 'center', sm: 'flex-start', md: 'flex-start', lg: 'space-evenly' }}
-        spacing={{ sm: 4 }}
+      <Typography
+        variant='h6'
+        color='primary.dark'
+        sx={{
+          gridArea: 'title',
+          fontWeight: 600,
+          lineHeight: 1.2,
+          textAlign: { xs: 'center', sm: 'left', lg: 'center' },
+          alignSelf: { sm: 'end', lg: 'start' },
+        }}
       >
-        <Stack
-          sx={lg ? {
-            height: '20em',
-          } : { width: '15em' }}
+        {hasDay ? d.dayName : d.nightName}
+      </Typography>
+
+      {hasDay && (
+        <Period
+          area='day'
+          temperature={d.dayTemperature}
+          shortForecast={d.dayShortForecast}
+          precip={d.dayProbabilityOfPrecipitation?.value}
+          wind={d.dayWindSpeed}
+        />
+      )}
+
+      <Period
+        area='night'
+        temperature={d.nightTemperature}
+        shortForecast={d.nightShortForecast}
+        precip={d.nightProbabilityOfPrecipitation?.value}
+        wind={d.nightWindSpeed}
+        fullWidthOnPhone={!hasDay}
+      />
+
+      <Box sx={{ gridArea: 'btn', alignSelf: { sm: 'start', lg: 'end' }, textAlign: 'center' }}>
+        <Button
+          color='primary'
+          variant='contained'
+          size='small'
+          disableElevation
+          onClick={(e) => handleDetailClick(e, d)}
+          sx={{ borderRadius: 999, px: 2, width: { xs: '100%', sm: 'auto', lg: '100%' } }}
         >
-          <Stack>
-            <Typography
-              variant='h6'
-              color={theme.palette.primary.dark}
-            >
-              {d.dayName || d.nightName}
-            </Typography>
-          </Stack>
-
-          <Stack>
-            {d.dayName && (
-              <>
-                <Typography variant='body1'>
-                  {d.dayTemperature}°F
-                </Typography>
-
-                <img
-                  src={d.dayIcon}
-                  alt={d.dayShortForecast}
-                  style={{ maxHeight: '138px', maxWidth: '138px' }}
-                />
-
-                <Typography variant='body1'>
-                  {d.dayShortForecast}
-                </Typography>
-
-                <Typography variant='body1'>
-                  Wind Speed: {d.dayWindSpeed}
-                </Typography>
-              </>
-            )}
-          </Stack>
-        </Stack>
-
-        <Stack
-          sx={lg ? {
-            height: '20em',
-          } : { width: '15em' }}
-        >
-          <Stack>
-            {d.dayName && ( 
-              <Typography
-                variant='h6'
-                color={theme.palette.primary.dark}
-              >
-                {d.nightName}
-              </Typography>
-            )}
-          </Stack>
-
-          <Stack>
-            <Typography variant='body1'>
-              {d.nightTemperature}°F
-            </Typography>
-
-            <img
-              src={d.nightIcon}
-              alt={d.nightShortForecast}
-              style={{ maxHeight: '138px', maxWidth: '138px' }}
-            />
-
-            <Typography variant='body1'>
-              {d.nightShortForecast}
-            </Typography>
-
-            <Typography variant='body1'>
-              Wind Speed: {d.nightWindSpeed}
-            </Typography>
-          </Stack>
-        </Stack>
-        
-        <Stack
-          sx={lg ? {
-            height: '3em',
-          } : {}}
-        >
-          <Button
-            color='primary'
-            variant='contained'
-            onClick={(e) => handleDetailClick(e, d)}
-            sx={{ marginBottom: 0 }}
-          >
-            Detailed Forecast
-          </Button>
-        </Stack>
-      </Stack>
+          Details
+        </Button>
+      </Box>
     </Paper>
-  )
+  );
 }
