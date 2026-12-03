@@ -14,7 +14,8 @@ export type WeatherCondition =
 
 const SNOW = /snow|flurr|blizzard/;
 const RAIN = /rain|drizzle/;
-const MIXED = /sleet|freezing (rain|drizzle)|wintry|ice pellets/;
+// "Unknown Precipitation" is a station reading whose sensor can't tell rain from snow
+const MIXED = /sleet|freezing (rain|drizzle)|wintry|ice pellets|unknown precip/;
 const FOG = /fog|haze|smoke|mist/;
 // Words NWS uses when precipitation is only a possibility
 const MAYBE = /\b(slight chance|chance|isolated|scattered)\b/;
