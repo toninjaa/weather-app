@@ -11,7 +11,6 @@ const SRC = {
   drop: icon('rain.svg'),
   flake: icon('snowflake.svg'),
   bolt: icon('lightning.png'),
-  haze: icon('haze.png'),
 };
 
 // Deterministic pseudo-random so particles don't jump around between renders
@@ -87,6 +86,39 @@ function PassingClouds() {
   );
 }
 
+// [top %, width %, left %, drift seconds, delay seconds, opacity]
+const FOG_BANKS = [
+  [20, 60, 8, 7, -2, 0.7],
+  [34, 80, 12, 9, -6, 0.9],
+  [48, 66, 2, 8, -3, 0.85],
+  [62, 82, 10, 10, -7, 0.95],
+  [76, 58, 24, 7.5, -1, 0.8],
+];
+
+/** Pale pixel bands drifting side to side, thinning and thickening. */
+function FogBanks() {
+  return (
+    <>
+      {FOG_BANKS.map(([top, width, left, dur, delay, opacity], i) => (
+        <span
+          key={i}
+          className='wx-fog-band'
+          style={{
+            top: `${top}%`,
+            width: `${width}%`,
+            left: `${left}%`,
+            '--dur': `${dur}s`,
+            '--delay': `${delay}s`,
+            '--o': opacity,
+            // Alternate which end the pixel step sits on, so bands don't look stamped
+            '--step-left': i % 2 ? '45%' : '14%',
+          } as Vars}
+        />
+      ))}
+    </>
+  );
+}
+
 function Stars() {
   return (
     <>
@@ -122,11 +154,28 @@ export default function WeatherIcon({ shortForecast = '', isDaytime = true }: Pr
         </>
       );
       break;
+    case 'mostly-clear-day':
+      scene = (
+        <>
+          <img src={SRC.sun} alt='' className='wx-layer wx-sun-mostly' />
+          <img src={SRC.cloud} alt='' className='wx-layer wx-pass wx-pass-small' />
+        </>
+      );
+      break;
+    case 'mostly-clear-night':
+      scene = (
+        <>
+          <Stars />
+          <img src={SRC.moon} alt='' className='wx-layer wx-moon-mostly' />
+          <img src={SRC.cloud} alt='' className='wx-layer wx-pass wx-pass-small' />
+        </>
+      );
+      break;
     case 'partly-day':
       scene = (
         <>
-          <img src={SRC.sun} alt='' className='wx-layer wx-sun-peek' />
-          <PassingClouds />
+          <img src={SRC.sun} alt='' className='wx-layer wx-sun-behind' />
+          <img src={SRC.cloud} alt='' className='wx-layer wx-cloud-front' />
         </>
       );
       break;
@@ -134,8 +183,8 @@ export default function WeatherIcon({ shortForecast = '', isDaytime = true }: Pr
       scene = (
         <>
           <Stars />
-          <img src={SRC.moon} alt='' className='wx-layer wx-moon-peek' />
-          <PassingClouds />
+          <img src={SRC.moon} alt='' className='wx-layer wx-moon-behind' />
+          <img src={SRC.cloud} alt='' className='wx-layer wx-cloud-front' />
         </>
       );
       break;
@@ -179,9 +228,8 @@ export default function WeatherIcon({ shortForecast = '', isDaytime = true }: Pr
     case 'fog':
       scene = (
         <>
-          <img src={SRC.cloud} alt='' className='wx-layer wx-fog-cloud' />
-          <img src={SRC.haze} alt='' className='wx-layer wx-haze wx-haze-a' />
-          <img src={SRC.haze} alt='' className='wx-layer wx-haze wx-haze-b' />
+          <img src={isDaytime ? SRC.sun : SRC.moon} alt='' className={`wx-layer ${isDaytime ? 'wx-fog-sun' : 'wx-fog-moon'}`} />
+          <FogBanks />
         </>
       );
       break;

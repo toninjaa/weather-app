@@ -22,7 +22,6 @@ const PRECACHE = [
   'icons/rain.svg',
   'icons/snowflake.svg',
   'icons/lightning.png',
-  'icons/haze.png',
 ].map((path) => new URL(path, SCOPE).href);
 
 // The built JS/CSS have hashed names this file can't know ahead of time, and on
