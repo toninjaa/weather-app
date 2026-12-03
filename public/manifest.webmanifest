@@ -1,0 +1,16 @@
+{
+  "name": "7 Day Weather Forecast",
+  "short_name": "Weather",
+  "description": "A 7 day forecast and current conditions for any US state.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ADD0ED",
+  "theme_color": "#3E91D5",
+  "icons": [
+    { "src": "pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

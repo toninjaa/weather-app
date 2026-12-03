@@ -9,3 +9,12 @@ root.render(
     <App />
   </StrictMode>
 );
+
+// Production only: a service worker in dev would serve stale files between edits
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+      .catch((err) => console.warn('Service worker registration failed', err));
+  });
+}
