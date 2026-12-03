@@ -24,14 +24,14 @@ export default function Header(props: Props) {
   const { state, handleSelect } = props;
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
-  const onHeader = theme.palette.secondary.contrastText;
+  const onHeader = theme.palette.primary.contrastText;
 
   return (
     // Sticky (not fixed) so the header takes up its own space: content always
     // starts below it, however tall the title wraps
     <AppBar
       position='sticky'
-      sx={{ backgroundColor: theme.palette.secondary.dark, color: onHeader }}
+      sx={{ backgroundColor: theme.palette.primary.main, color: onHeader }}
     >
       <Toolbar sx={{ gap: 2 }}>
         <Typography
