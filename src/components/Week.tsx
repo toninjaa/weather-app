@@ -86,38 +86,26 @@ export default function Week(props: Props) {
 
     const weatherURL = `https://api.weather.gov/points/${state.Latitude},${state.Longitude}`;
 
-    const res1 = await fetch(weatherURL);
-    
-    if (res1) {
+    try {
+      const res1 = await fetch(weatherURL);
+      if (!res1.ok) throw new Error(`Points request failed: ${res1.status}`);
       const data = await res1.json();
 
-      if (data) {
-        const nextURL = data.properties.forecast;
-        const res2 = await fetch(nextURL);
-        
-        if (res2) {
-          const finalData = await res2.json();
-          
-          if (finalData) {
-            const combinedForecast = createFullDayArray(finalData.properties.periods);
+      const res2 = await fetch(data.properties.forecast);
+      if (!res2.ok) throw new Error(`Forecast request failed: ${res2.status}`);
+      const finalData = await res2.json();
 
-            setWeather({
-              ...weather,
-              currentWeather: finalData.properties.periods[0],
-              forecast: combinedForecast,
-              loading: false,
-            });
+      const periods: HalfDayWeather[] = finalData.properties.periods;
 
-            return;
-          }
-        }
-        setWeather({
-          ...weather,
-          error: true,
-          loading: false,
-        });
-      }
-
+      setWeather({
+        ...weather,
+        currentWeather: periods[0],
+        forecast: createFullDayArray(periods),
+        error: false,
+        loading: false,
+      });
+    } catch (err) {
+      console.error(err);
       setWeather({
         ...weather,
         error: true,
@@ -130,15 +118,18 @@ export default function Week(props: Props) {
     setWeather({
       ...weather,
       error: false,
-      errorMsg: '',
     });
   }
 
   function handleDetailClick(e: MouseEvent<HTMLElement>, d: FullDayWeather) {
+    // In the evening the first entry is night-only and has no day fields
+    const hasDay = d.dayName !== undefined;
     setDetail({
       ...detail,
-      name: d.dayName,
-      detail: `${d.dayDetailedForecast} ${d.nightName}: ${d.nightDetailedForecast}`,
+      name: hasDay ? d.dayName : d.nightName,
+      detail: hasDay
+        ? `${d.dayDetailedForecast} ${d.nightName}: ${d.nightDetailedForecast}`
+        : d.nightDetailedForecast,
       show: true,
     });
   }
