@@ -1,3 +1,5 @@
+import { weatherApiUrl } from './weatherApi';
+
 export interface Observation {
   temperatureF: number,
   description: string,
@@ -19,12 +21,12 @@ export async function fetchLatestObservation(stationsUrl?: string): Promise<Obse
   if (!stationsUrl) return null;
 
   try {
-    const stationsRes = await fetch(`${stationsUrl}?limit=${STATIONS_TO_TRY}`);
+    const stationsRes = await fetch(`${weatherApiUrl(stationsUrl)}?limit=${STATIONS_TO_TRY}`);
     if (!stationsRes.ok) return null;
     const stations = (await stationsRes.json()).features ?? [];
 
     for (const station of stations.slice(0, STATIONS_TO_TRY)) {
-      const res = await fetch(`${station.id}/observations/latest`);
+      const res = await fetch(`${weatherApiUrl(station.id)}/observations/latest`);
       if (!res.ok) continue;
 
       const p = (await res.json()).properties;

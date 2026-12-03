@@ -8,6 +8,7 @@ import Today from './Today';
 import { HalfDayWeather, FullDayWeather } from '../types/Weather';
 import { State } from '../types/States';
 import { fetchLatestObservation, Observation } from '../utils/observations';
+import { WEATHER_API_ORIGIN, weatherApiUrl } from '../utils/weatherApi';
 
 interface Props {
   state: State,
@@ -82,7 +83,7 @@ export default function Week(props: Props) {
       loading: true,
     });
 
-    const weatherURL = `https://api.weather.gov/points/${state.Latitude},${state.Longitude}`;
+    const weatherURL = `${WEATHER_API_ORIGIN}/points/${state.Latitude},${state.Longitude}`;
 
     try {
       const res1 = await fetch(weatherURL);
@@ -92,7 +93,7 @@ export default function Week(props: Props) {
       // Live station reading runs alongside the forecast; it resolves to null on any failure
       const observationRequest = fetchLatestObservation(data.properties.observationStations);
 
-      const res2 = await fetch(data.properties.forecast);
+      const res2 = await fetch(weatherApiUrl(data.properties.forecast));
       if (!res2.ok) throw new Error(`Forecast request failed: ${res2.status}`);
       const finalData = await res2.json();
 
