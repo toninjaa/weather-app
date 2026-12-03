@@ -1,0 +1,253 @@
+/* Animated pixel-art weather scenes. Everything scales off --wx-size. */
+
+.wx {
+  --s: var(--wx-size, 100px);
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  flex-shrink: 0;
+  overflow: hidden;
+  /* Soft edges so passing clouds drift in and out instead of popping */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%);
+}
+
+.wx img {
+  image-rendering: pixelated;
+  user-select: none;
+  pointer-events: none;
+  display: block;
+}
+
+.wx-layer {
+  position: absolute;
+  /* Hard pixel shadow so white art reads on light cards */
+  filter: drop-shadow(calc(var(--s) * .015) calc(var(--s) * .015) 0 rgba(49, 27, 110, .25));
+}
+
+/* ---------- Sun & moon ---------- */
+
+.wx-sun-solo {
+  width: 84%;
+  left: 8%;
+  top: 8%;
+  animation: wx-bob 3.2s ease-in-out infinite alternate, wx-glow 3.2s ease-in-out infinite alternate;
+}
+
+.wx-sun-peek {
+  width: 62%;
+  right: 6%;
+  top: 2%;
+  animation: wx-bob 3.6s ease-in-out infinite alternate;
+}
+
+/* Warm the white moon so it stands apart from the white clouds */
+.wx-moon-solo,
+.wx-moon-peek {
+  filter: sepia(.7) saturate(2.2) brightness(1.04)
+    drop-shadow(calc(var(--s) * .015) calc(var(--s) * .015) 0 rgba(49, 27, 110, .25));
+}
+
+.wx-moon-solo {
+  width: 66%;
+  left: 17%;
+  top: 17%;
+  animation: wx-bob 4s ease-in-out infinite alternate;
+}
+
+.wx-moon-peek {
+  width: 50%;
+  right: 10%;
+  top: 6%;
+  animation: wx-bob 4s ease-in-out infinite alternate;
+}
+
+.wx-star {
+  position: absolute;
+  width: calc(var(--s) * .04);
+  height: calc(var(--s) * .04);
+  background: #fff6c2;
+  box-shadow: 0 0 0 calc(var(--s) * .01) rgba(94, 53, 177, .25);
+  animation: wx-twinkle 2.4s steps(2, jump-none) infinite;
+}
+
+@keyframes wx-bob {
+  from { transform: translateY(-3%); }
+  to { transform: translateY(3%); }
+}
+
+@keyframes wx-glow {
+  from { filter: drop-shadow(0 0 0 rgba(255, 196, 0, 0)); }
+  to { filter: drop-shadow(0 0 calc(var(--s) * .06) rgba(255, 196, 0, .75)); }
+}
+
+@keyframes wx-twinkle {
+  0%, 100% { opacity: .2; }
+  50% { opacity: 1; }
+}
+
+/* ---------- Clouds ---------- */
+
+/* Clouds drifting across the whole scene, left to right */
+.wx-pass {
+  left: 0;
+  animation: wx-pass linear infinite;
+}
+
+.wx-pass-a {
+  width: 86%;
+  top: 12%;
+  animation-duration: 16s;
+  animation-delay: -5s;
+}
+
+.wx-pass-b {
+  width: 54%;
+  top: -4%;
+  opacity: .9;
+  animation-duration: 11s;
+  animation-delay: -9s;
+}
+
+@keyframes wx-pass {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(var(--s)); }
+}
+
+/* Clouds parked overhead for precipitation, swaying gently */
+.wx-cloud-over {
+  width: 80%;
+  left: 10%;
+  top: -8%;
+  z-index: 2;
+  animation: wx-sway-x 5s ease-in-out infinite alternate;
+}
+
+.wx-cloud-back {
+  width: 56%;
+  left: 40%;
+  top: -14%;
+  z-index: 1;
+  opacity: .85;
+  animation: wx-sway-x 7s ease-in-out infinite alternate-reverse;
+}
+
+.wx-dark {
+  filter: brightness(.55) drop-shadow(calc(var(--s) * .015) calc(var(--s) * .015) 0 rgba(49, 27, 110, .35));
+}
+
+@keyframes wx-sway-x {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+
+/* ---------- Rain & snow ---------- */
+
+.wx-fall {
+  position: absolute;
+  top: 34%;
+  z-index: 0;
+  opacity: 0;
+  animation: wx-fall var(--dur) linear var(--delay) infinite;
+}
+
+.wx-drop {
+  --dx: calc(var(--s) * -.18);
+  --rot: 15deg;
+  /* Stretched into a streak so it reads as falling rain, not a dot */
+  width: calc(var(--s) * .07 * var(--scale, 1));
+  height: calc(var(--s) * .14 * var(--scale, 1));
+}
+
+.wx-flake {
+  --dx: calc(var(--s) * -.1);
+  width: calc(var(--s) * .18 * var(--scale, 1));
+}
+
+.wx-flake img {
+  width: 100%;
+  filter: drop-shadow(0 0 calc(var(--s) * .012) rgba(49, 27, 110, .55));
+  animation: wx-flutter 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes wx-fall {
+  0% { transform: translate(0, 0) rotate(var(--rot, 0deg)); opacity: 0; }
+  12% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--s) * .64)) rotate(var(--rot, 0deg)); opacity: 0; }
+}
+
+@keyframes wx-flutter {
+  from { transform: translateX(calc(var(--s) * -.035)) rotate(-30deg); }
+  to { transform: translateX(calc(var(--s) * .035)) rotate(30deg); }
+}
+
+/* ---------- Storm ---------- */
+
+.wx-bolt {
+  width: 36%;
+  left: 34%;
+  top: 38%;
+  z-index: 1;
+  opacity: 0;
+  animation: wx-flash 3.8s infinite;
+}
+
+@keyframes wx-flash {
+  0%, 84%, 100% { opacity: 0; }
+  85% { opacity: 1; }
+  87% { opacity: .15; }
+  89% { opacity: 1; }
+  94% { opacity: 0; }
+}
+
+/* ---------- Fog ---------- */
+
+.wx-fog-cloud {
+  width: 70%;
+  left: 15%;
+  top: 4%;
+  opacity: .8;
+}
+
+.wx-haze {
+  width: 90%;
+  left: 5%;
+  animation: wx-slide ease-in-out infinite alternate;
+}
+
+.wx-haze-a {
+  top: 26%;
+  opacity: .9;
+  animation-duration: 5s;
+}
+
+.wx-haze-b {
+  top: 40%;
+  opacity: .55;
+  animation-duration: 7s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes wx-slide {
+  from { transform: translateX(-10%); }
+  to { transform: translateX(10%); }
+}
+
+/* ---------- Reduced motion: freeze into a still frame ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .wx *,
+  .wx *::before {
+    animation: none !important;
+  }
+
+  .wx-fall {
+    opacity: .9;
+    transform: translate(calc(var(--dx) * var(--p)), calc(var(--s) * .55 * var(--p))) rotate(var(--rot, 0deg));
+  }
+
+  .wx-pass-a { transform: translateX(10%); }
+  .wx-pass-b { transform: translateX(-20%); }
+  .wx-bolt { opacity: 1; }
+}

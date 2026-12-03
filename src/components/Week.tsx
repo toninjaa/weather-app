@@ -1,7 +1,5 @@
 import { useEffect, useState, MouseEvent } from 'react';
 import Stack from '@mui/material/Stack';
-import { useTheme } from '@mui/material';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import ForecastDetailModal from './ForecastDetailModal';
 import Day from './Day';
 import ErrorModal from './ErrorModal';
@@ -9,6 +7,7 @@ import LoaderModal from './LoaderModal';
 import Today from './Today';
 import { HalfDayWeather, FullDayWeather } from '../types/Weather';
 import { State } from '../types/States';
+import { fetchLatestObservation, Observation } from '../utils/observations';
 
 interface Props {
   state: State,
@@ -19,6 +18,7 @@ export default function Week(props: Props) {
   const [weather, setWeather] = useState({
     forecast: [] as FullDayWeather[],
     currentWeather: {} as HalfDayWeather,
+    observation: null as Observation | null,
     error: false,
     errorMsg: 'We\'re sorry, the weather API\'s server is temporarily down. Please try again later',
     loading: false,
@@ -29,8 +29,6 @@ export default function Week(props: Props) {
     show: false,
     time: '',
   });
-  const theme = useTheme();
-  const lg = useMediaQuery(theme.breakpoints.down('lg'))
   
 
   function halfDaysToFullDays(day: HalfDayWeather, night: HalfDayWeather): FullDayWeather {
@@ -91,15 +89,20 @@ export default function Week(props: Props) {
       if (!res1.ok) throw new Error(`Points request failed: ${res1.status}`);
       const data = await res1.json();
 
+      // Live station reading runs alongside the forecast; it resolves to null on any failure
+      const observationRequest = fetchLatestObservation(data.properties.observationStations);
+
       const res2 = await fetch(data.properties.forecast);
       if (!res2.ok) throw new Error(`Forecast request failed: ${res2.status}`);
       const finalData = await res2.json();
 
       const periods: HalfDayWeather[] = finalData.properties.periods;
+      const observation = await observationRequest;
 
       setWeather({
         ...weather,
         currentWeather: periods[0],
+        observation,
         forecast: createFullDayArray(periods),
         error: false,
         loading: false,
@@ -149,17 +152,14 @@ export default function Week(props: Props) {
     <>
       <Stack
         direction='column'
-        alignItems={{ md: 'flex-start', lg: 'center' }}
-        spacing={2}
-        sx={lg ? {
-          margin: '2em'
-        } : {}}
+        spacing={4}
+        sx={{ margin: { xs: '1em', sm: '2em' } }}
       >
-        <Today {...weather.currentWeather} />
+        <Today period={weather.currentWeather} observation={weather.observation} />
         <Stack
-          direction={{ md: 'column', lg: 'row' }}
-          justifyContent='space-between'
-          spacing={{ xs: 3, sm: 3, md: 2}}
+          direction={{ xs: 'column', lg: 'row' }}
+          useFlexGap
+          spacing={2}
         >
           {weather.forecast.map((d: FullDayWeather, i: number) => (
             <Day key={i} d={d} i={i} handleDetailClick={handleDetailClick} />

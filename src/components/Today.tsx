@@ -1,122 +1,79 @@
-import { useEffect, useState } from 'react';
+import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material';
 import { HalfDayWeather } from '../types/Weather';
+import { Observation } from '../utils/observations';
+import { glassCard } from '../styles/card';
+import WeatherIcon from './WeatherIcon';
 
-export default function Today(props: HalfDayWeather) {
-  const [today, setToday] = useState({
-    icon: '',
-    iconAlt: '',
-    isDaytime: true,
-  });
+interface Props {
+  period: Partial<HalfDayWeather>,
+  observation: Observation | null,
+}
+
+// Some station names come back in all caps ("NORWICH")
+function tidyName(name: string) {
+  return name === name.toUpperCase()
+    ? name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+    : name;
+}
+
+function timeAgo(date: Date) {
+  const minutes = Math.max(0, Math.round((Date.now() - date.getTime()) / 60000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  return `${Math.round(minutes / 60)} hr ago`;
+}
+
+/**
+ * A compact, centered peek at conditions right now: the latest reading from the
+ * nearest weather station, or the current forecast period if no station has one.
+ */
+export default function Today({ period, observation }: Props) {
   const theme = useTheme();
-  
-  function determineIcon(weather: HalfDayWeather) {
-    let icon = './icons/sun.svg';
-    let altIcon = "Weather Icon";
 
-    if (weather && weather.shortForecast !== undefined) {
-      if (weather.shortForecast.includes("Snow")) {
-        altIcon = "Snowflake Icon";
-        icon = './icons/snowflake.svg';
-      }
-      if (weather.shortForecast.includes("Rain") || weather.shortForecast.includes("Drizzle") || weather.shortForecast.includes("Showers")) {
-        altIcon = "Raindrop Icon";
-        icon ='./icons/rain.svg';
-      }
-      if (weather.shortForecast.includes("Thunder")) {
-        altIcon= "Lightning Icon";
-        icon = './icons/lightning.png';
-      }
-      if (weather.shortForecast.includes("Sunny")) {
-        if (weather.shortForecast.includes("Partly")) {
-          altIcon = "Sun With Clouds Icon";
-          icon ='./icons/partly_cloudy.svg';
-        }
-        altIcon = "Sun Icon";
-        icon ='./icons/sun.svg';
-      }
-      if (weather.shortForecast.includes("Cloudy")) {
-        if (weather.shortForecast.includes("Partly") && weather.isDaytime) {
-          altIcon = "Sun With Clouds Icon";
-          icon ='./icons/partly_cloudy.svg';
-        }
-        if (weather.shortForecast.includes("Partly") && !weather.isDaytime) {
-          altIcon = "Moon WIth Clouds Icon"
-          icon ='./icons/moon_cloudy.svg';
-        }
-        altIcon = "Cloud Icon";
-        icon ='./icons/cloud.svg';
-      }
-      if (weather.shortForecast.includes("Clear")) {
-        if (weather.isDaytime) {
-          altIcon = "Sun Icon";
-          icon ='./icons/sun.svg';
-        }
-        if (!weather.isDaytime) {
-          altIcon = "Moon Icon";
-          icon ='./icons/moon.svg';
-        }
-      }
-      if (weather.shortForecast.includes("Sleet")) {
-        altIcon = "Sleet Icon";
-        icon ='./icons/sleet.svg';
-      }
-      if (weather.shortForecast.includes("Haze") || weather.shortForecast.includes("Fog")) {
-        altIcon = "Haze Icon";
-        icon ='./icons/haze.png';
-      }
+  if (!period.shortForecast) return null;
 
-      setToday({
-        ...today,
-        iconAlt: altIcon,
-        icon: icon,
-      });
-    }
-  }
-
-  useEffect(() => {
-    determineIcon(props)
-  }, [props]);
+  const temperature = observation?.temperatureF ?? period.temperature;
+  const description = observation?.description || period.shortForecast;
+  const source = observation
+    ? `${tidyName(observation.stationName)} · ${timeAgo(observation.observedAt)}`
+    : `Forecast for ${period.name}`;
 
   return (
     <Paper
-      elevation={20}
-      square={false}
+      elevation={0}
       sx={{
-        backgroundColor: theme.palette.primary.light,
-        padding: '1em',
+        ...glassCard(theme),
+        alignSelf: 'center',
+        width: '100%',
+        maxWidth: 420,
+        px: 3,
+        py: 2.5,
       }}
     >
-      <Stack
-        justifyContent='center' 
-        direction='row'
-        spacing={4}
-      >
-        <Stack direction='column'>
-          <Typography
-            variant='h4'
-            color={theme.palette.primary.dark}
-          >
-            {props.name}
+      <Stack direction='row' alignItems='center' justifyContent='center' spacing={3}>
+        <Box sx={{ '--wx-size': { xs: '96px', sm: '120px' } }}>
+          <WeatherIcon shortForecast={description} isDaytime={period.isDaytime} />
+        </Box>
+
+        <Stack sx={{ minWidth: 0 }}>
+          <Typography variant='overline' color='primary.dark' sx={{ fontWeight: 600, letterSpacing: '.12em', lineHeight: 1.6 }}>
+            Currently
           </Typography>
-          <Typography>
-            Temperature: {props.temperature}°F
+          <Typography variant='h3' sx={{ fontWeight: 600, lineHeight: 1.1 }}>
+            {temperature}°F
           </Typography>
-          <Typography>
-            {props.shortForecast}
+          <Typography variant='body1' color='text.secondary'>
+            {description}
           </Typography>
-        </Stack>  
-        <Stack>
-          <img
-            src={today.icon}
-            alt={today.iconAlt}
-            className='Icons'
-          />
+          <Typography variant='caption' color='text.secondary' noWrap title={source} sx={{ opacity: 0.8 }}>
+            {source}
+          </Typography>
         </Stack>
       </Stack>
     </Paper>
-  )
+  );
 }
