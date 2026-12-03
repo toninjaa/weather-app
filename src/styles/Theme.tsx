@@ -14,6 +14,8 @@ const Theme = createTheme({
       main: '#54B2FF',
       dark: '#3E91D5',
       light: '#ADD0ED',
+      // Text/icons on the header, which uses secondary.dark as its background
+      contrastText: '#FFFFFF',
     },
   },
   components: {

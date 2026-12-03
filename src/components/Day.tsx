@@ -27,60 +27,84 @@ interface PeriodProps {
 
 function Period({ area, temperature, shortForecast, precip, wind, fullWidthOnPhone }: PeriodProps) {
   const isDay = area === 'day';
+  const labelSx = { fontWeight: 600, lineHeight: 1.6, letterSpacing: '.1em' };
 
   return (
-    <Stack
-      direction={{ xs: 'column', sm: 'row', lg: 'column' }}
-      alignItems='center'
-      spacing={{ xs: 0.5, sm: 2, lg: 0.5 }}
+    <Box
       sx={{
         gridArea: area,
         gridColumn: fullWidthOnPhone ? { xs: '1 / -1', sm: area } : undefined,
         minWidth: 0,
-        textAlign: { xs: 'center', sm: 'left', lg: 'center' },
-        '--wx-size': { xs: '84px', sm: '76px', lg: '92px' },
+        display: 'flex',
+        flexDirection: 'column',
+        '--wx-size': { xs: '56px', sm: '76px', lg: '92px' },
+        '--wx-gap': '4px',
       }}
     >
-      <WeatherIcon shortForecast={shortForecast} isDaytime={isDay} />
+      {/* Phones: label sits above the row, centered on the seam between icon and details */}
+      <Typography
+        variant='overline'
+        color='primary.dark'
+        sx={{
+          ...labelSx,
+          display: { xs: 'block', sm: 'none' },
+          width: 'max-content',
+          ml: 'calc(var(--wx-size) + var(--wx-gap) / 2)',
+          transform: 'translateX(-50%)',
+        }}
+      >
+        {isDay ? 'Day' : 'Night'}
+      </Typography>
 
-      <Stack sx={{ minWidth: 0, flex: 1, height: { lg: '100%' }, width: '100%' }}>
-        <Typography variant='overline' color='primary.dark' sx={{ fontWeight: 600, lineHeight: 1.6, letterSpacing: '.1em' }}>
-          {isDay ? 'Day' : 'Night'}
-        </Typography>
+      <Stack
+        // Icon beside the details on phones and tablets; stacked in the narrow desktop columns
+        direction={{ xs: 'row', lg: 'column' }}
+        alignItems='center'
+        spacing={{ xs: 0.5, sm: 2, lg: 0.5 }}
+        sx={{ flex: 1, minWidth: 0, textAlign: { xs: 'left', lg: 'center' } }}
+      >
+        <WeatherIcon shortForecast={shortForecast} isDaytime={isDay} />
 
-        <Typography variant='h5' sx={{ fontWeight: 600, lineHeight: 1.2 }}>
-          {temperature}°
-          <Typography component='span' variant='caption' color='text.secondary' sx={{ ml: 0.5 }}>
-            {isDay ? 'high' : 'low'}
+        {/* Top-aligned on phones so the temperatures line up across the card */}
+        <Stack sx={{ minWidth: 0, flex: 1, height: { lg: '100%' }, width: '100%', alignSelf: { xs: 'flex-start', sm: 'center', lg: 'stretch' } }}>
+          <Typography variant='overline' color='primary.dark' sx={{ ...labelSx, display: { xs: 'none', sm: 'block' } }}>
+            {isDay ? 'Day' : 'Night'}
           </Typography>
-        </Typography>
 
-        <Typography variant='body2' sx={{ mt: 0.5 }}>
-          {shortForecast}
-        </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+            {temperature}°
+            <Typography component='span' variant='caption' color='text.secondary' sx={{ ml: 0.5 }}>
+              {isDay ? 'high' : 'low'}
+            </Typography>
+          </Typography>
 
-        <Stack
-          direction={{ xs: 'row', lg: 'column' }}
-          useFlexGap
-          spacing={{ xs: 1.5, lg: 0.25 }}
-          justifyContent={{ xs: 'center', sm: 'flex-start' }}
-          alignItems={{ lg: 'center' }}
-          color='text.secondary'
-          sx={{ mt: { xs: 0.75, lg: 'auto' }, pt: { lg: 1 }, flexWrap: 'wrap' }}
-        >
-          {!!precip && (
-            <Stack direction='row' alignItems='center' spacing={0.25} title='Chance of precipitation'>
-              <WaterDrop sx={{ fontSize: 14 }} />
-              <Typography variant='caption'>{precip}%</Typography>
+          <Typography variant='body2' sx={{ mt: 0.5 }}>
+            {shortForecast}
+          </Typography>
+
+          <Stack
+            // Stacked where the column is narrow (phones, desktop), side by side on tablets
+            direction={{ xs: 'column', sm: 'row', lg: 'column' }}
+            useFlexGap
+            spacing={{ xs: 0.25, sm: 1.5, lg: 0.25 }}
+            alignItems={{ xs: 'flex-start', sm: 'center' }}
+            color='text.secondary'
+            sx={{ mt: { xs: 0.75, lg: 'auto' }, pt: { lg: 1 }, flexWrap: 'wrap' }}
+          >
+            {!!precip && (
+              <Stack direction='row' alignItems='center' spacing={0.25} title='Chance of precipitation'>
+                <WaterDrop sx={{ fontSize: 14 }} />
+                <Typography variant='caption'>{precip}%</Typography>
+              </Stack>
+            )}
+            <Stack direction='row' alignItems='center' spacing={0.25} title='Wind speed'>
+              <Air sx={{ fontSize: 14 }} />
+              <Typography variant='caption' sx={{ whiteSpace: 'nowrap' }}>{wind}</Typography>
             </Stack>
-          )}
-          <Stack direction='row' alignItems='center' spacing={0.25} title='Wind speed'>
-            <Air sx={{ fontSize: 14 }} />
-            <Typography variant='caption'>{wind}</Typography>
           </Stack>
         </Stack>
       </Stack>
-    </Stack>
+    </Box>
   );
 }
 

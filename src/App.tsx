@@ -18,7 +18,6 @@ function App() {
     <ThemeProvider theme={Theme}>
       <CssBaseline />
       <Header handleSelect={handleSearch} state={currentState} />
-      <div style={{ height: '5em' }} />
       <Week state={currentState} />
     </ThemeProvider>
   );
