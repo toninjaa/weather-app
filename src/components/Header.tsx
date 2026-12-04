@@ -1,7 +1,9 @@
 import {
   AppBar,
+  Divider,
   FormControl,
   InputLabel,
+  ListItemIcon,
   MenuItem,
   Stack,
   Toolbar,
@@ -10,18 +12,30 @@ import {
   useTheme,
 } from '@mui/material';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
-import { LocationOn } from '@mui/icons-material';
+import { LocationOn, MyLocation } from '@mui/icons-material';
 import { alpha } from '@mui/material/styles';
-import { State, States } from '../types/States';
+import { States } from '../types/States';
 import { menuSurface } from '../styles/card';
+import type { Place } from '../App';
+
+/** Picker value for "use my location" (no state is named this). */
+export const HERE = '__here__';
 
 interface Props {
-  state: State,
-  handleSelect: (event: SelectChangeEvent) => void,
+  place: Place | null,
+  onSelectState: (name: string) => void,
+  onLocate: () => void,
 }
 
 export default function Header(props: Props) {
-  const { state, handleSelect } = props;
+  const { place, onSelectState, onLocate } = props;
+  const value = !place ? '' : place.here ? HERE : place.name;
+  const PinIcon = place?.here ? MyLocation : LocationOn;
+
+  // "My location" is handled by its menu item's click, so picking it again re-checks your position
+  function handleChange(event: SelectChangeEvent) {
+    if (event.target.value !== HERE) onSelectState(event.target.value);
+  }
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const onHeader = theme.palette.primary.contrastText;
@@ -44,7 +58,7 @@ export default function Header(props: Props) {
             lineHeight: 1.2,
           }}
         >
-          7 Day Forecast for {state.Name || 'New York'}
+          7 Day Forecast for {place?.name ?? 'your location'}
         </Typography>
 
         <FormControl sx={{ width: { xs: 'auto', sm: '11em' }, flexShrink: 0 }}>
@@ -56,13 +70,17 @@ export default function Header(props: Props) {
           <Select
             labelId='location-label'
             label={phone ? undefined : 'Location'}
-            value={state.Name || ''}
-            onChange={handleSelect}
-            inputProps={{ 'aria-label': 'Choose a state' }}
-            renderValue={(value) => (
-              <Stack direction='row' alignItems='center' spacing={0.75} component='span'>
-                <LocationOn sx={{ fontSize: phone ? 28 : 20 }} />
-                {!phone && <span>{value}</span>}
+            value={value}
+            onChange={handleChange}
+            inputProps={{ 'aria-label': 'Choose a location' }}
+            renderValue={(v) => (
+              <Stack direction='row' alignItems='center' spacing={0.75} component='span' sx={{ minWidth: 0 }}>
+                <PinIcon sx={{ fontSize: phone ? 28 : 20, flexShrink: 0 }} />
+                {!phone && (
+                  <Typography component='span' noWrap sx={{ font: 'inherit' }}>
+                    {v === HERE ? 'My location' : v}
+                  </Typography>
+                )}
               </Stack>
             )}
             sx={{
@@ -84,6 +102,11 @@ export default function Header(props: Props) {
             }}
             MenuProps={{ PaperProps: { sx: { ...menuSurface(theme), mt: 1, maxHeight: 360 } } }}
           >
+            <MenuItem value={HERE} onClick={onLocate}>
+              <ListItemIcon><MyLocation fontSize='small' /></ListItemIcon>
+              Use my location
+            </MenuItem>
+            <Divider />
             {States.map((s, i) => (
               <MenuItem key={i} value={s.Name}>{s.Name}</MenuItem>
             ))}

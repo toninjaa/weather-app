@@ -1,5 +1,6 @@
 import { CSSProperties, ReactNode } from 'react';
 import { getWeatherCondition } from '../utils/weatherCondition';
+import WinkingSun from './WinkingSun';
 import '../styles/WeatherIcon.css';
 
 const icon = (file: string) => `${import.meta.env.BASE_URL}icons/${encodeURIComponent(file)}`;
@@ -119,11 +120,27 @@ function FogBanks() {
   );
 }
 
-function Stars() {
+// [left %, top %, twinkle delay s, size as a fraction of the scene]
+const STARS = [
+  [8, 12, 0, 0.13],
+  [78, 66, 0.8, 0.1],
+  [16, 72, 1.6, 0.09],
+  [80, 8, 2.3, 0.12], // top right: skipped when the moon sits there
+  [46, 2, 1.1, 0.08],
+];
+
+const TOP_RIGHT_STAR = 3;
+
+function Stars({ moonTopRight = false }: { moonTopRight?: boolean }) {
+  const stars = moonTopRight ? STARS.filter((_, i) => i !== TOP_RIGHT_STAR) : STARS;
   return (
     <>
-      {[[12, 18, 0], [80, 70, 0.8], [22, 76, 1.6], [86, 14, 2.3], [50, 8, 1.1]].map(([x, y, d], i) => (
-        <span key={i} className='wx-star' style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
+      {stars.map(([x, y, d, size], i) => (
+        <span
+          key={i}
+          className='wx-star'
+          style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s`, '--star': size } as Vars}
+        />
       ))}
     </>
   );
@@ -132,19 +149,23 @@ function Stars() {
 interface Props {
   shortForecast?: string,
   isDaytime?: boolean,
+  /** On sunny scenes, the sun now and then lowers its sunglasses and winks. */
+  wink?: boolean,
 }
 
 /**
  * Animated pixel-art weather scene. Size comes from the `--wx-size` CSS variable
  * on any ancestor (default 100px), so it can be set responsively from sx.
  */
-export default function WeatherIcon({ shortForecast = '', isDaytime = true }: Props) {
+export default function WeatherIcon({ shortForecast = '', isDaytime = true, wink = false }: Props) {
   const condition = getWeatherCondition(shortForecast, isDaytime);
   let scene: ReactNode;
 
   switch (condition) {
     case 'clear-day':
-      scene = <img src={SRC.sun} alt='' className='wx-layer wx-sun-solo' />;
+      scene = wink
+        ? <WinkingSun className='wx-layer wx-sun-solo' />
+        : <img src={SRC.sun} alt='' className='wx-layer wx-sun-solo' />;
       break;
     case 'clear-night':
       scene = (
@@ -157,7 +178,9 @@ export default function WeatherIcon({ shortForecast = '', isDaytime = true }: Pr
     case 'mostly-clear-day':
       scene = (
         <>
-          <img src={SRC.sun} alt='' className='wx-layer wx-sun-mostly' />
+          {wink
+            ? <WinkingSun className='wx-layer wx-sun-mostly' />
+            : <img src={SRC.sun} alt='' className='wx-layer wx-sun-mostly' />}
           <img src={SRC.cloud} alt='' className='wx-layer wx-pass wx-pass-small' />
         </>
       );
@@ -182,7 +205,7 @@ export default function WeatherIcon({ shortForecast = '', isDaytime = true }: Pr
     case 'partly-night':
       scene = (
         <>
-          <Stars />
+          <Stars moonTopRight />
           <img src={SRC.moon} alt='' className='wx-layer wx-moon-behind' />
           <img src={SRC.cloud} alt='' className='wx-layer wx-cloud-front' />
         </>

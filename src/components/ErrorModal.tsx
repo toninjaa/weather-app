@@ -8,18 +8,19 @@ import {
 } from '@mui/material';
 
 interface Props {
+  title?: string,
   open: boolean,
   msg: string,
   handleClose: () => void,
 }
 
 export default function ErrorModal(props: Props) {
-  const { open, msg, handleClose } = props;
+  const { title = 'Unexpected Error', open, msg, handleClose } = props;
   return (
     <>
       <Dialog open={open}>
         <DialogTitle>
-          Unexpected Error
+          {title}
         </DialogTitle>
         <DialogContent>
           <DialogContentText>

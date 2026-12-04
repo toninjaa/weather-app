@@ -6,6 +6,7 @@ import { useTheme } from '@mui/material';
 import { HalfDayWeather } from '../types/Weather';
 import { Observation } from '../utils/observations';
 import { glassCard } from '../styles/card';
+import { feelsLikeF, parseWindMph } from '../utils/feelsLike';
 import WeatherIcon from './WeatherIcon';
 
 interface Props {
@@ -37,6 +38,9 @@ export default function Today({ period, observation }: Props) {
   if (!period.shortForecast) return null;
 
   const temperature = observation?.temperatureF ?? period.temperature;
+  // Forecast periods carry wind but no humidity, so the fallback can only account for wind chill
+  const feelsLike = observation?.feelsLikeF
+    ?? (period.temperature != null ? feelsLikeF(period.temperature, null, parseWindMph(period.windSpeed)) : null);
   const description = observation?.description || period.shortForecast;
   const source = observation
     ? `${tidyName(observation.stationName)} · ${timeAgo(observation.observedAt)}`
@@ -56,7 +60,7 @@ export default function Today({ period, observation }: Props) {
     >
       <Stack direction='row' alignItems='center' justifyContent='center' spacing={3}>
         <Box sx={{ '--wx-size': { xs: '96px', sm: '120px' } }}>
-          <WeatherIcon shortForecast={description} isDaytime={period.isDaytime} />
+          <WeatherIcon shortForecast={description} isDaytime={period.isDaytime} wink />
         </Box>
 
         <Stack sx={{ minWidth: 0 }}>
@@ -66,6 +70,11 @@ export default function Today({ period, observation }: Props) {
           <Typography variant='h3' sx={{ fontWeight: 600, lineHeight: 1.1 }}>
             {temperature}°F
           </Typography>
+          {feelsLike != null && (
+            <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500, mt: 0.25 }}>
+              Feels like {feelsLike}°F
+            </Typography>
+          )}
           <Typography variant='body1' color='text.secondary'>
             {description}
           </Typography>

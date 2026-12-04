@@ -6,7 +6,7 @@
  *    background (built asset names are hashed, so new deploys never collide).
  * Bump VERSION to clear old caches.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `shell-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
 const SCOPE = self.registration.scope;
