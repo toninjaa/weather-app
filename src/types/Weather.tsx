@@ -1,3 +1,5 @@
+import type { PrecipAmounts } from '../utils/precipitation';
+
 export interface HalfDayWeather {
   detailedForecast: string,
   endTime: string,
@@ -19,6 +21,8 @@ export interface FullDayWeather {
   dayDetailedForecast: string,
   dayIcon: string,
   dayName: string,
+  /** Expected rain/snow/ice for the day half; missing when the grid forecast couldn't be loaded */
+  dayPrecipAmounts?: PrecipAmounts,
   dayProbabilityOfPrecipitation: { unitCode: string, value: number },
   dayShortForecast: string,
   dayTemperature: number,
@@ -26,6 +30,7 @@ export interface FullDayWeather {
   nightDetailedForecast: string,
   nightIcon: string,
   nightName: string,
+  nightPrecipAmounts?: PrecipAmounts,
   nightProbabilityOfPrecipitation: { unitCode: string, value: number },
   nightShortForecast: string,
   nightTemperature: number,
