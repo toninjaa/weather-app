@@ -11,7 +11,7 @@ import { useTheme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { Close, WaterDrop } from '@mui/icons-material';
 import { FullDayWeather, HourWeather } from '../types/Weather';
-import { dialogSurface } from '../styles/card';
+import { dialogBackdrop, dialogSurface } from '../styles/card';
 import { formatHour } from '../utils/hourly';
 import WeatherIcon from './WeatherIcon';
 
@@ -158,7 +158,7 @@ export default function ForecastDetailModal(props: Props) {
       }}
       slotProps={{
         backdrop: {
-          sx: { backgroundColor: alpha(theme.palette.primary.dark, 0.3), backdropFilter: 'blur(3px)' },
+          sx: dialogBackdrop(theme),
         },
       }}
     >

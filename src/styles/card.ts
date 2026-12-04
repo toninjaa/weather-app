@@ -52,3 +52,10 @@ export const dialogSurface = (theme: Theme) => ({
   border: `1px solid ${alpha(theme.palette.common.white, 0.6)}`,
   boxShadow: cardShadow(theme),
 });
+
+/** Behind dialogs: the page dimmed with the theme's purple and softly blurred. */
+export const dialogBackdrop = (theme: Theme) => ({
+  backgroundColor: alpha(theme.palette.primary.dark, 0.3),
+  backdropFilter: 'blur(3px)',
+  WebkitBackdropFilter: 'blur(3px)',
+});
