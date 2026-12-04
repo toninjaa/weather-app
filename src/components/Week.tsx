@@ -10,6 +10,7 @@ import type { Place } from '../App';
 import { fetchLatestObservation, Observation } from '../utils/observations';
 import { WEATHER_API_ORIGIN, weatherApiUrl } from '../utils/weatherApi';
 import { fetchHourlyForecast, localDate } from '../utils/hourly';
+import { fetchPrecipGrid, periodAmounts, PrecipGrid } from '../utils/precipitation';
 
 const SERVER_DOWN_MSG = 'We\'re sorry, the weather API\'s server is temporarily down. Please try again later';
 const OUTSIDE_US_MSG = 'The National Weather Service only has forecasts for the US and its territories, and your location is outside that area. Pick a state instead.';
@@ -37,15 +38,17 @@ export default function Week(props: Props) {
     day: null as FullDayWeather | null,
     show: false,
   });
-  // Lets a slow hourly response for a place we've since left be ignored
+  // Bumped per forecast load, so hourly data or precipitation amounts that arrive late
+  // for a place we've since left are ignored
   const requestId = useRef(0);
 
-  function halfDaysToFullDays(day: HalfDayWeather, night: HalfDayWeather): FullDayWeather {
+  function halfDaysToFullDays(day: HalfDayWeather, night: HalfDayWeather, grid: PrecipGrid | null): FullDayWeather {
     return {
       date: localDate(day.startTime),
       dayDetailedForecast: day.detailedForecast,
       dayIcon: day.icon,
       dayName: day.name,
+      dayPrecipAmounts: periodAmounts(day, grid),
       dayProbabilityOfPrecipitation: { unitCode: day.probabilityOfPrecipitation.unitCode, value: day.probabilityOfPrecipitation.value },
       dayShortForecast: day.shortForecast,
       dayTemperature: day.temperature,
@@ -53,6 +56,7 @@ export default function Week(props: Props) {
       nightDetailedForecast: night.detailedForecast,
       nightIcon: night.icon,
       nightName: night.name,
+      nightPrecipAmounts: periodAmounts(night, grid),
       nightProbabilityOfPrecipitation: { unitCode: night.probabilityOfPrecipitation.unitCode, value: night.probabilityOfPrecipitation.value },
       nightShortForecast: night.shortForecast,
       nightTemperature: night.temperature,
@@ -60,7 +64,7 @@ export default function Week(props: Props) {
     }
   }
 
-  function createFullDayArray(w: HalfDayWeather[]) {
+  function createFullDayArray(w: HalfDayWeather[], grid: PrecipGrid | null = null) {
       const combinedForecast = [] as FullDayWeather[];
 
       w.forEach((a: HalfDayWeather, i: number) => {
@@ -72,6 +76,7 @@ export default function Week(props: Props) {
               nightDetailedForecast: w[0].detailedForecast,
               nightIcon: w[0].icon,
               nightName: w[0].name,
+              nightPrecipAmounts: periodAmounts(w[0], grid),
               nightProbabilityOfPrecipitation: { unitCode: w[0].probabilityOfPrecipitation.unitCode, value: w[0].probabilityOfPrecipitation.value },
               nightShortForecast: w[0].shortForecast,
               nightTemperature: w[0].temperature,
@@ -79,7 +84,7 @@ export default function Week(props: Props) {
             } as FullDayWeather)
           }
           if (new Date(a.startTime).getDate() === new Date(w[i+1].startTime).getDate()) {
-            combinedForecast.push(halfDaysToFullDays(a, w[i+1]))
+            combinedForecast.push(halfDaysToFullDays(a, w[i+1], grid))
           }
         }
       });
@@ -114,6 +119,8 @@ export default function Week(props: Props) {
 
       // Live station reading runs alongside the forecast; it resolves to null on any failure
       const observationRequest = fetchLatestObservation(data.properties.observationStations);
+      // So do precipitation amounts; they resolve to null on any failure
+      const gridRequest = fetchPrecipGrid(data.properties.forecastGridData);
 
       // Hourly forecast arrives on its own and never holds up (or fails) the daily one
       fetchHourlyForecast(data.properties.forecastHourly).then(h => {
@@ -135,6 +142,12 @@ export default function Week(props: Props) {
         error: false,
         loading: false,
       });
+
+      // Usually already here; if not, the cards show without amounts until it is
+      const grid = await gridRequest;
+      if (grid && request === requestId.current) {
+        setWeather((w) => ({ ...w, forecast: createFullDayArray(periods, grid) }));
+      }
     } catch (err) {
       console.error(err);
       // Don't leave the last place's forecast up under the new place's name
