@@ -16,6 +16,8 @@ export interface HalfDayWeather {
 }
 
 export interface FullDayWeather {
+  /** Calendar date at the forecast location (YYYY-MM-DD), used to find the day's hours. */
+  date: string,
   dayDetailedForecast: string,
   dayIcon: string,
   dayName: string,
@@ -31,6 +33,19 @@ export interface FullDayWeather {
   nightTemperature: number,
   nightWindSpeed: string,
 }
+
+/** One hour of the hourly forecast, trimmed to what the details modal shows. */
+export interface HourWeather {
+  startTime: string,
+  isDaytime: boolean,
+  temperature: number,
+  shortForecast: string,
+  /** Chance of precipitation in percent; null when the forecast doesn't give one. */
+  precip: number | null,
+}
+
+/** Hourly forecast grouped by calendar date at the forecast location (YYYY-MM-DD). */
+export type HourlyByDate = Record<string, HourWeather[]>;
 
 // Example response from weather API
 /*

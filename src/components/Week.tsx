@@ -1,14 +1,15 @@
-import { useEffect, useState, MouseEvent } from 'react';
+import { useEffect, useRef, useState, MouseEvent } from 'react';
 import Stack from '@mui/material/Stack';
 import ForecastDetailModal from './ForecastDetailModal';
 import Day from './Day';
 import ErrorModal from './ErrorModal';
 import LoaderModal from './LoaderModal';
 import Today from './Today';
-import { HalfDayWeather, FullDayWeather } from '../types/Weather';
+import { HalfDayWeather, FullDayWeather, HourlyByDate } from '../types/Weather';
 import type { Place } from '../App';
 import { fetchLatestObservation, Observation } from '../utils/observations';
 import { WEATHER_API_ORIGIN, weatherApiUrl } from '../utils/weatherApi';
+import { fetchHourlyForecast, localDate } from '../utils/hourly';
 
 const SERVER_DOWN_MSG = 'We\'re sorry, the weather API\'s server is temporarily down. Please try again later';
 const OUTSIDE_US_MSG = 'The National Weather Service only has forecasts for the US and its territories, and your location is outside that area. Pick a state instead.';
@@ -30,16 +31,18 @@ export default function Week(props: Props) {
     errorTitle: 'Unexpected Error',
     loading: false,
   });
+  const [hourly, setHourly] = useState<HourlyByDate>({});
+  // Kept after closing so the dialog doesn't go blank while it fades out
   const [detail, setDetail] = useState({
-    detail: '',
-    name: '',
+    day: null as FullDayWeather | null,
     show: false,
-    time: '',
   });
-  
+  // Lets a slow hourly response for a place we've since left be ignored
+  const requestId = useRef(0);
 
   function halfDaysToFullDays(day: HalfDayWeather, night: HalfDayWeather): FullDayWeather {
     return {
+      date: localDate(day.startTime),
       dayDetailedForecast: day.detailedForecast,
       dayIcon: day.icon,
       dayName: day.name,
@@ -65,6 +68,7 @@ export default function Week(props: Props) {
           // If we are checking the weather in the evening, there will be no 'day' info so just push night data
           if (i == 0 && new Date(w[0].startTime).getDate() !== new Date(w[1].startTime).getDate()) {
             combinedForecast.push({
+              date: localDate(w[0].startTime),
               nightDetailedForecast: w[0].detailedForecast,
               nightIcon: w[0].icon,
               nightName: w[0].name,
@@ -84,6 +88,8 @@ export default function Week(props: Props) {
   }
 
   async function retrieveWeatherData() {
+    const request = ++requestId.current;
+    setHourly({});
     setWeather({
       ...weather,
       loading: true,
@@ -108,6 +114,11 @@ export default function Week(props: Props) {
 
       // Live station reading runs alongside the forecast; it resolves to null on any failure
       const observationRequest = fetchLatestObservation(data.properties.observationStations);
+
+      // Hourly forecast arrives on its own and never holds up (or fails) the daily one
+      fetchHourlyForecast(data.properties.forecastHourly).then(h => {
+        if (request === requestId.current) setHourly(h);
+      });
 
       const res2 = await fetch(weatherApiUrl(data.properties.forecast));
       if (!res2.ok) throw new Error(`Forecast request failed: ${res2.status}`);
@@ -148,16 +159,7 @@ export default function Week(props: Props) {
   }
 
   function handleDetailClick(e: MouseEvent<HTMLElement>, d: FullDayWeather) {
-    // In the evening the first entry is night-only and has no day fields
-    const hasDay = d.dayName !== undefined;
-    setDetail({
-      ...detail,
-      name: hasDay ? d.dayName : d.nightName,
-      detail: hasDay
-        ? `${d.dayDetailedForecast} ${d.nightName}: ${d.nightDetailedForecast}`
-        : d.nightDetailedForecast,
-      show: true,
-    });
+    setDetail({ day: d, show: true });
   }
 
   function handleDetailClose() {
@@ -192,8 +194,8 @@ export default function Week(props: Props) {
       </Stack>
 
       <ForecastDetailModal
-        dayName={detail.name}
-        dayData={detail.detail}
+        day={detail.day}
+        hours={detail.day ? hourly[detail.day.date] ?? [] : []}
         onClose={handleDetailClose}
         open={detail.show}
       />

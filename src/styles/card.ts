@@ -42,3 +42,13 @@ export const menuSurface = (theme: Theme) => ({
     },
   },
 });
+
+/** Dialog surface: the cards' colours and rounding, near-opaque so long text stays readable. */
+export const dialogSurface = (theme: Theme) => ({
+  borderRadius: '24px',
+  background: `linear-gradient(160deg,
+    ${alpha(theme.palette.common.white, 0.96)} 0%,
+    ${alpha(theme.palette.primary.light, 0.97)} 100%)`,
+  border: `1px solid ${alpha(theme.palette.common.white, 0.6)}`,
+  boxShadow: cardShadow(theme),
+});
