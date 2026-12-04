@@ -48,7 +48,7 @@ function HourlyStrip({ hours, dayName }: { hours: HourWeather[], dayName: string
   return (
     <Box component='section' aria-labelledby='hourly-heading'>
       <Typography id='hourly-heading' component='h3' variant='overline' color='primary.dark' sx={{ ...labelSx, display: 'block' }}>
-        Hour by hour
+        Hourly Forecast
       </Typography>
 
       {/* Scrolls sideways inside the dialog; focusable so keyboards can scroll it too */}
@@ -134,10 +134,13 @@ export default function ForecastDetailModal(props: Props) {
   // In the evening the first entry is night-only and has no day fields
   const hasDay = day.dayName !== undefined;
   const name = hasDay ? day.dayName : day.nightName;
+  // Each half gets the icon for its own forecast, drawn as day or night
   const periods = [
-    ...(hasDay ? [{ label: 'Day', isDaytime: true, shortForecast: day.dayShortForecast, text: day.dayDetailedForecast }] : []),
+    { label: 'Day', isDaytime: true, shortForecast: day.dayShortForecast, text: day.dayDetailedForecast },
     { label: 'Night', isDaytime: false, shortForecast: day.nightShortForecast, text: day.nightDetailedForecast },
-  ];
+  ].filter(p => p.text !== undefined);
+  // With just one half, the dialog title already names it ("Tonight"), so it needs no label
+  const showLabels = periods.length > 1;
 
   return (
     <Dialog
@@ -162,10 +165,8 @@ export default function ForecastDetailModal(props: Props) {
         },
       }}
     >
-      <DialogTitle id={TITLE_ID} sx={{ px: { xs: 2, sm: 3 }, pt: 2.5, pb: 1, pr: 7 }}>
-        <Typography component='span' variant='overline' color='primary.dark' sx={{ ...labelSx, display: 'block' }}>
-          Forecast for
-        </Typography>
+      {/* Same padding both sides, clear of the close button, so the name sits truly centered */}
+      <DialogTitle id={TITLE_ID} sx={{ px: 7, pt: 2.5, pb: 1, textAlign: 'center' }}>
         <Typography component='span' variant='h5' sx={{ fontWeight: 600, lineHeight: 1.2, display: 'block' }}>
           {name}
         </Typography>
@@ -188,9 +189,11 @@ export default function ForecastDetailModal(props: Props) {
               <Stack key={p.label} direction='row' spacing={1.5} alignItems='flex-start' sx={{ '--wx-size': '52px' }}>
                 <WeatherIcon shortForecast={p.shortForecast} isDaytime={p.isDaytime} />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography component='h3' variant='overline' color='primary.dark' sx={{ ...labelSx, display: 'block' }}>
-                    {p.label}
-                  </Typography>
+                  {showLabels && (
+                    <Typography component='h3' variant='overline' color='primary.dark' sx={{ ...labelSx, display: 'block' }}>
+                      {p.label}
+                    </Typography>
+                  )}
                   <Typography variant='body2'>{p.text}</Typography>
                 </Box>
               </Stack>
