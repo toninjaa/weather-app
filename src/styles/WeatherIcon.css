@@ -81,11 +81,34 @@
 
 .wx-star {
   position: absolute;
-  width: calc(var(--s) * .04);
-  height: calc(var(--s) * .04);
-  background: #fff6c2;
-  box-shadow: 0 0 0 calc(var(--s) * .01) rgba(94, 53, 177, .25);
+  width: calc(var(--s) * var(--star, .1));
+  height: calc(var(--s) * var(--star, .1));
+  /* On the wrapper, not the shape: a filter would be cut off by the clip-path */
+  filter: drop-shadow(calc(var(--s) * .012) calc(var(--s) * .012) 0 rgba(49, 27, 110, .3));
   animation: wx-twinkle 2.4s steps(2, jump-none) infinite;
+}
+
+/*
+ * A 7×7 pixel-art twinkle star, cut out with clip-path:
+ *   ...#...
+ *   ...#...
+ *   ..###..
+ *   #######
+ *   ..###..
+ *   ...#...
+ *   ...#...
+ */
+.wx-star::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff6c2;
+  clip-path: polygon(
+    42.857% 0, 57.143% 0, 57.143% 28.571%, 71.429% 28.571%, 71.429% 42.857%,
+    100% 42.857%, 100% 57.143%, 71.429% 57.143%, 71.429% 71.429%, 57.143% 71.429%,
+    57.143% 100%, 42.857% 100%, 42.857% 71.429%, 28.571% 71.429%, 28.571% 57.143%,
+    0 57.143%, 0 42.857%, 28.571% 42.857%, 28.571% 28.571%, 42.857% 28.571%
+  );
 }
 
 @keyframes wx-bob {
@@ -98,9 +121,10 @@
   to { filter: drop-shadow(0 0 calc(var(--s) * .06) rgba(255, 196, 0, .75)); }
 }
 
+/* Dim and small, then bright and full size, in two hard steps like the pixel art */
 @keyframes wx-twinkle {
-  0%, 100% { opacity: .2; }
-  50% { opacity: 1; }
+  0%, 100% { opacity: .35; transform: scale(.6); }
+  50% { opacity: 1; transform: scale(1); }
 }
 
 /* ---------- Winking sun ---------- */

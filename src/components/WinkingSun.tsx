@@ -17,10 +17,10 @@ const BODY = [
   '........o...o...o........',
   '.........oyyyyyo.........',
   '...o....yyyyyyyyy....o...',
-  '....o..yyyyyyyyyyyy.o....',
+  '....o.yyyyyyyyyyyyy.o....',
   '.....oyyyyyyyyyyyyyo.....',
   '.....yyyyyyyyyyyyyyy.....',
-  '.o...yyyyyyyyyyyyyyy...o.',
+  '.o..yyyyyyyyyyyyyyyyy..o.',
   '..o.yyyyyyyyyyyyyyyyy.o..',
   '...oyyyyyyyyyyyyyyyyyo...',
   '...yyyyyyyyyyyyyyyyyyy...',
@@ -28,10 +28,10 @@ const BODY = [
   '...yyyyyyyyyyyyyyyyyyy...',
   '...oyyyyyyyyyyyyyyyyyo...',
   '..o.yyyyyyyyyyyyyyyyy.o..',
-  '.o...yyyyyyyyyyyyyyy...o.',
+  '.o..yyyyyyyyyyyyyyyyy..o.',
   '.....yyyyyyyyyyyyyyy.....',
   '.....oyyyyyyyyyyyyyo.....',
-  '....o..yyyyyyyyyyy..o....',
+  '....o.yyyyyyyyyyyyy.o....',
   '...o....yyyyyyyyy....o...',
   '.........oyyyyyo.........',
   '........o...o...o........',
@@ -99,9 +99,9 @@ export default function WinkingSun({ className }: { className?: string }) {
       <g className='wx-wink-eye-shut'>
         {pixels([[15, 10, 2, 1], [14, 11], [17, 11]], INK)}
       </g>
-      {/* Lopsided grin under the lowered glasses */}
+      {/* Lopsided grin, a clear pixel row below the lowered glasses (they end on row 16) */}
       <g className='wx-wink-smirk'>
-        {pixels([[10, 18, 4, 1], [14, 17]], INK)}
+        {pixels([[10, 19, 4, 1], [14, 18]], INK)}
       </g>
 
       <g className='wx-wink-glasses'>
