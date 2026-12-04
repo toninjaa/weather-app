@@ -1,5 +1,6 @@
 import { CSSProperties, ReactNode } from 'react';
 import { getWeatherCondition } from '../utils/weatherCondition';
+import WinkingSun from './WinkingSun';
 import '../styles/WeatherIcon.css';
 
 const icon = (file: string) => `${import.meta.env.BASE_URL}icons/${encodeURIComponent(file)}`;
@@ -132,19 +133,23 @@ function Stars() {
 interface Props {
   shortForecast?: string,
   isDaytime?: boolean,
+  /** On sunny scenes, the sun now and then lowers its sunglasses and winks. */
+  wink?: boolean,
 }
 
 /**
  * Animated pixel-art weather scene. Size comes from the `--wx-size` CSS variable
  * on any ancestor (default 100px), so it can be set responsively from sx.
  */
-export default function WeatherIcon({ shortForecast = '', isDaytime = true }: Props) {
+export default function WeatherIcon({ shortForecast = '', isDaytime = true, wink = false }: Props) {
   const condition = getWeatherCondition(shortForecast, isDaytime);
   let scene: ReactNode;
 
   switch (condition) {
     case 'clear-day':
-      scene = <img src={SRC.sun} alt='' className='wx-layer wx-sun-solo' />;
+      scene = wink
+        ? <WinkingSun className='wx-layer wx-sun-solo' />
+        : <img src={SRC.sun} alt='' className='wx-layer wx-sun-solo' />;
       break;
     case 'clear-night':
       scene = (
@@ -157,7 +162,9 @@ export default function WeatherIcon({ shortForecast = '', isDaytime = true }: Pr
     case 'mostly-clear-day':
       scene = (
         <>
-          <img src={SRC.sun} alt='' className='wx-layer wx-sun-mostly' />
+          {wink
+            ? <WinkingSun className='wx-layer wx-sun-mostly' />
+            : <img src={SRC.sun} alt='' className='wx-layer wx-sun-mostly' />}
           <img src={SRC.cloud} alt='' className='wx-layer wx-pass wx-pass-small' />
         </>
       );

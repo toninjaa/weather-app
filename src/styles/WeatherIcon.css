@@ -103,6 +103,59 @@
   50% { opacity: 1; }
 }
 
+/* ---------- Winking sun ---------- */
+
+/*
+ * One 9s loop: glasses on for a while, then they step down the sun's nose (in whole
+ * pixels, to match the art), it looks over them, winks, grins, and pushes them back up.
+ */
+.wx svg.wx-layer {
+  display: block;
+  overflow: visible;
+}
+
+.wx-wink-glasses {
+  animation: wx-wink-glasses 9s steps(4, end) infinite;
+}
+
+.wx-wink-eye-right {
+  animation: wx-wink-open 9s step-end infinite;
+}
+
+.wx-wink-eye-shut {
+  opacity: 0;
+  animation: wx-wink-shut 9s step-end infinite;
+}
+
+.wx-wink-smirk {
+  opacity: 0;
+  animation: wx-wink-smirk 9s step-end infinite;
+}
+
+@keyframes wx-wink-glasses {
+  0%, 50% { transform: translateY(0); }
+  56%, 84% { transform: translateY(40px); }
+  90%, 100% { transform: translateY(0); }
+}
+
+@keyframes wx-wink-open {
+  0% { opacity: 1; }
+  66% { opacity: 0; }
+  75% { opacity: 1; }
+}
+
+@keyframes wx-wink-shut {
+  0% { opacity: 0; }
+  66% { opacity: 1; }
+  75% { opacity: 0; }
+}
+
+@keyframes wx-wink-smirk {
+  0% { opacity: 0; }
+  64% { opacity: 1; }
+  82% { opacity: 0; }
+}
+
 /* ---------- Clouds ---------- */
 
 /* Clouds drifting across the whole scene, left to right */
