@@ -131,9 +131,7 @@ export default function ForecastDetailModal(props: Props) {
 
   if (!day) return null;
 
-  // In the evening the first entry is night-only and has no day fields
-  const hasDay = day.dayName !== undefined;
-  const name = hasDay ? day.dayName : day.nightName;
+  const name = day.title;
   // Each half gets the icon for its own forecast, drawn as day or night
   const periods = [
     { label: 'Day', isDaytime: true, shortForecast: day.dayShortForecast, text: day.dayDetailedForecast },
@@ -169,6 +167,9 @@ export default function ForecastDetailModal(props: Props) {
       <DialogTitle id={TITLE_ID} sx={{ px: 7, pt: 2.5, pb: 1, textAlign: 'center' }}>
         <Typography component='span' variant='h5' sx={{ fontWeight: 600, lineHeight: 1.2, display: 'block' }}>
           {name}
+        </Typography>
+        <Typography component='span' variant='subtitle2' color='primary.dark' sx={{ display: 'block', mt: 0.25 }}>
+          {day.dateLabel}
         </Typography>
       </DialogTitle>
 
