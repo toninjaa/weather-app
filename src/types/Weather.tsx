@@ -1,3 +1,5 @@
+import type { PrecipAmounts } from '../utils/precipitation';
+
 export interface HalfDayWeather {
   detailedForecast: string,
   endTime: string,
@@ -16,9 +18,13 @@ export interface HalfDayWeather {
 }
 
 export interface FullDayWeather {
+  /** Calendar date at the forecast location (YYYY-MM-DD), used to find the day's hours. */
+  date: string,
   dayDetailedForecast: string,
   dayIcon: string,
   dayName: string,
+  /** Expected rain/snow/ice for the day half; missing when the grid forecast couldn't be loaded */
+  dayPrecipAmounts?: PrecipAmounts,
   dayProbabilityOfPrecipitation: { unitCode: string, value: number },
   dayShortForecast: string,
   dayTemperature: number,
@@ -26,11 +32,25 @@ export interface FullDayWeather {
   nightDetailedForecast: string,
   nightIcon: string,
   nightName: string,
+  nightPrecipAmounts?: PrecipAmounts,
   nightProbabilityOfPrecipitation: { unitCode: string, value: number },
   nightShortForecast: string,
   nightTemperature: number,
   nightWindSpeed: string,
 }
+
+/** One hour of the hourly forecast, trimmed to what the details modal shows. */
+export interface HourWeather {
+  startTime: string,
+  isDaytime: boolean,
+  temperature: number,
+  shortForecast: string,
+  /** Chance of precipitation in percent; null when the forecast doesn't give one. */
+  precip: number | null,
+}
+
+/** Hourly forecast grouped by calendar date at the forecast location (YYYY-MM-DD). */
+export type HourlyByDate = Record<string, HourWeather[]>;
 
 // Example response from weather API
 /*

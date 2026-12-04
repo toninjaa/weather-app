@@ -1,14 +1,16 @@
-import { useEffect, useState, MouseEvent } from 'react';
+import { useEffect, useRef, useState, MouseEvent } from 'react';
 import Stack from '@mui/material/Stack';
 import ForecastDetailModal from './ForecastDetailModal';
 import Day from './Day';
 import ErrorModal from './ErrorModal';
 import LoaderModal from './LoaderModal';
 import Today from './Today';
-import { HalfDayWeather, FullDayWeather } from '../types/Weather';
+import { HalfDayWeather, FullDayWeather, HourlyByDate } from '../types/Weather';
 import type { Place } from '../App';
 import { fetchLatestObservation, Observation } from '../utils/observations';
 import { WEATHER_API_ORIGIN, weatherApiUrl } from '../utils/weatherApi';
+import { fetchHourlyForecast, localDate } from '../utils/hourly';
+import { fetchPrecipGrid, periodAmounts, PrecipGrid } from '../utils/precipitation';
 
 const SERVER_DOWN_MSG = 'We\'re sorry, the weather API\'s server is temporarily down. Please try again later';
 const OUTSIDE_US_MSG = 'The National Weather Service only has forecasts for the US and its territories, and your location is outside that area. Pick a state instead.';
@@ -30,19 +32,23 @@ export default function Week(props: Props) {
     errorTitle: 'Unexpected Error',
     loading: false,
   });
+  const [hourly, setHourly] = useState<HourlyByDate>({});
+  // Kept after closing so the dialog doesn't go blank while it fades out
   const [detail, setDetail] = useState({
-    detail: '',
-    name: '',
+    day: null as FullDayWeather | null,
     show: false,
-    time: '',
   });
-  
+  // Bumped per forecast load, so hourly data or precipitation amounts that arrive late
+  // for a place we've since left are ignored
+  const requestId = useRef(0);
 
-  function halfDaysToFullDays(day: HalfDayWeather, night: HalfDayWeather): FullDayWeather {
+  function halfDaysToFullDays(day: HalfDayWeather, night: HalfDayWeather, grid: PrecipGrid | null): FullDayWeather {
     return {
+      date: localDate(day.startTime),
       dayDetailedForecast: day.detailedForecast,
       dayIcon: day.icon,
       dayName: day.name,
+      dayPrecipAmounts: periodAmounts(day, grid),
       dayProbabilityOfPrecipitation: { unitCode: day.probabilityOfPrecipitation.unitCode, value: day.probabilityOfPrecipitation.value },
       dayShortForecast: day.shortForecast,
       dayTemperature: day.temperature,
@@ -50,6 +56,7 @@ export default function Week(props: Props) {
       nightDetailedForecast: night.detailedForecast,
       nightIcon: night.icon,
       nightName: night.name,
+      nightPrecipAmounts: periodAmounts(night, grid),
       nightProbabilityOfPrecipitation: { unitCode: night.probabilityOfPrecipitation.unitCode, value: night.probabilityOfPrecipitation.value },
       nightShortForecast: night.shortForecast,
       nightTemperature: night.temperature,
@@ -57,7 +64,7 @@ export default function Week(props: Props) {
     }
   }
 
-  function createFullDayArray(w: HalfDayWeather[]) {
+  function createFullDayArray(w: HalfDayWeather[], grid: PrecipGrid | null = null) {
       const combinedForecast = [] as FullDayWeather[];
 
       w.forEach((a: HalfDayWeather, i: number) => {
@@ -65,9 +72,11 @@ export default function Week(props: Props) {
           // If we are checking the weather in the evening, there will be no 'day' info so just push night data
           if (i == 0 && new Date(w[0].startTime).getDate() !== new Date(w[1].startTime).getDate()) {
             combinedForecast.push({
+              date: localDate(w[0].startTime),
               nightDetailedForecast: w[0].detailedForecast,
               nightIcon: w[0].icon,
               nightName: w[0].name,
+              nightPrecipAmounts: periodAmounts(w[0], grid),
               nightProbabilityOfPrecipitation: { unitCode: w[0].probabilityOfPrecipitation.unitCode, value: w[0].probabilityOfPrecipitation.value },
               nightShortForecast: w[0].shortForecast,
               nightTemperature: w[0].temperature,
@@ -75,7 +84,7 @@ export default function Week(props: Props) {
             } as FullDayWeather)
           }
           if (new Date(a.startTime).getDate() === new Date(w[i+1].startTime).getDate()) {
-            combinedForecast.push(halfDaysToFullDays(a, w[i+1]))
+            combinedForecast.push(halfDaysToFullDays(a, w[i+1], grid))
           }
         }
       });
@@ -84,6 +93,8 @@ export default function Week(props: Props) {
   }
 
   async function retrieveWeatherData() {
+    const request = ++requestId.current;
+    setHourly({});
     setWeather({
       ...weather,
       loading: true,
@@ -108,6 +119,13 @@ export default function Week(props: Props) {
 
       // Live station reading runs alongside the forecast; it resolves to null on any failure
       const observationRequest = fetchLatestObservation(data.properties.observationStations);
+      // So do precipitation amounts; they resolve to null on any failure
+      const gridRequest = fetchPrecipGrid(data.properties.forecastGridData);
+
+      // Hourly forecast arrives on its own and never holds up (or fails) the daily one
+      fetchHourlyForecast(data.properties.forecastHourly).then(h => {
+        if (request === requestId.current) setHourly(h);
+      });
 
       const res2 = await fetch(weatherApiUrl(data.properties.forecast));
       if (!res2.ok) throw new Error(`Forecast request failed: ${res2.status}`);
@@ -124,6 +142,12 @@ export default function Week(props: Props) {
         error: false,
         loading: false,
       });
+
+      // Usually already here; if not, the cards show without amounts until it is
+      const grid = await gridRequest;
+      if (grid && request === requestId.current) {
+        setWeather((w) => ({ ...w, forecast: createFullDayArray(periods, grid) }));
+      }
     } catch (err) {
       console.error(err);
       // Don't leave the last place's forecast up under the new place's name
@@ -148,16 +172,7 @@ export default function Week(props: Props) {
   }
 
   function handleDetailClick(e: MouseEvent<HTMLElement>, d: FullDayWeather) {
-    // In the evening the first entry is night-only and has no day fields
-    const hasDay = d.dayName !== undefined;
-    setDetail({
-      ...detail,
-      name: hasDay ? d.dayName : d.nightName,
-      detail: hasDay
-        ? `${d.dayDetailedForecast} ${d.nightName}: ${d.nightDetailedForecast}`
-        : d.nightDetailedForecast,
-      show: true,
-    });
+    setDetail({ day: d, show: true });
   }
 
   function handleDetailClose() {
@@ -192,8 +207,8 @@ export default function Week(props: Props) {
       </Stack>
 
       <ForecastDetailModal
-        dayName={detail.name}
-        dayData={detail.detail}
+        day={detail.day}
+        hours={detail.day ? hourly[detail.day.date] ?? [] : []}
         onClose={handleDetailClose}
         open={detail.show}
       />

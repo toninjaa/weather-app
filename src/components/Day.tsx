@@ -5,8 +5,9 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material';
-import { Air, WaterDrop } from '@mui/icons-material';
+import { AcUnit, Air, SevereCold, WaterDrop } from '@mui/icons-material';
 import { FullDayWeather } from '../types/Weather';
+import { formatIce, formatRain, formatSnow, PrecipAmounts } from '../utils/precipitation';
 import { glassCard } from '../styles/card';
 import WeatherIcon from './WeatherIcon';
 
@@ -21,12 +22,16 @@ interface PeriodProps {
   temperature: number,
   shortForecast: string,
   precip?: number | null,
+  amounts?: PrecipAmounts,
   wind: string,
   fullWidthOnPhone?: boolean,
 }
 
-function Period({ area, temperature, shortForecast, precip, wind, fullWidthOnPhone }: PeriodProps) {
+function Period({ area, temperature, shortForecast, precip, amounts, wind, fullWidthOnPhone }: PeriodProps) {
   const isDay = area === 'day';
+  const rain = formatRain(amounts?.rainIn);
+  const snow = formatSnow(amounts?.snowIn, amounts?.snowMaxIn);
+  const ice = formatIce(amounts?.iceIn);
   const labelSx = { fontWeight: 600, lineHeight: 1.6, letterSpacing: '.1em' };
 
   return (
@@ -91,10 +96,32 @@ function Period({ area, temperature, shortForecast, precip, wind, fullWidthOnPho
             color='text.secondary'
             sx={{ mt: { xs: 0.75, lg: 'auto' }, pt: { lg: 1 }, flexWrap: 'wrap' }}
           >
-            {!!precip && (
-              <Stack direction='row' alignItems='center' spacing={0.25} title='Chance of precipitation'>
+            {(!!precip || rain) && (
+              <Stack
+                direction='row'
+                alignItems='center'
+                spacing={0.25}
+                title={rain ? 'Chance of precipitation · expected amount (as liquid)' : 'Chance of precipitation'}
+              >
                 <WaterDrop sx={{ fontSize: 14 }} />
-                <Typography variant='caption'>{precip}%</Typography>
+                <Typography variant='caption'>
+                  {!!precip && `${precip}%`}
+                  {!!precip && rain && ' '}
+                  {/* Wraps whole onto its own line if the column is too narrow */}
+                  {rain && <Box component='span' sx={{ whiteSpace: 'nowrap' }}>{precip ? `· ${rain}` : rain}</Box>}
+                </Typography>
+              </Stack>
+            )}
+            {snow && (
+              <Stack direction='row' alignItems='center' spacing={0.25} title='Expected snowfall'>
+                <AcUnit sx={{ fontSize: 14 }} />
+                <Typography variant='caption'><Box component='span' sx={{ whiteSpace: 'nowrap' }}>{snow}</Box> snow</Typography>
+              </Stack>
+            )}
+            {ice && (
+              <Stack direction='row' alignItems='center' spacing={0.25} title='Expected ice accumulation'>
+                <SevereCold sx={{ fontSize: 14 }} />
+                <Typography variant='caption'><Box component='span' sx={{ whiteSpace: 'nowrap' }}>{ice}</Box> ice</Typography>
               </Stack>
             )}
             <Stack direction='row' alignItems='center' spacing={0.25} title='Wind speed'>
@@ -152,6 +179,7 @@ export default function Day(props: Props) {
           temperature={d.dayTemperature}
           shortForecast={d.dayShortForecast}
           precip={d.dayProbabilityOfPrecipitation?.value}
+          amounts={d.dayPrecipAmounts}
           wind={d.dayWindSpeed}
         />
       )}
@@ -161,6 +189,7 @@ export default function Day(props: Props) {
         temperature={d.nightTemperature}
         shortForecast={d.nightShortForecast}
         precip={d.nightProbabilityOfPrecipitation?.value}
+        amounts={d.nightPrecipAmounts}
         wind={d.nightWindSpeed}
         fullWidthOnPhone={!hasDay}
       />
