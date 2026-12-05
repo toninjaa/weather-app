@@ -10,6 +10,8 @@ import Theme from './styles/Theme';
 
 const DEFAULT_STATE = States[34];
 const STORAGE_KEY = 'weather-app:state';
+/** The last spot "My location" found, so reopening can show it straight away. */
+const HERE_KEY = 'weather-app:here';
 
 /** Where the forecast is for: a state's center, or the device's own position. */
 export interface Place {
@@ -28,20 +30,37 @@ function fromState(state: State): Place {
 }
 
 // Storage can be blocked (private browsing, strict privacy settings); the app still works
-function loadChoice(): string | null {
+function load(key: string): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function saveChoice(value: string) {
+function save(key: string, value: string) {
   try {
-    localStorage.setItem(STORAGE_KEY, value);
+    localStorage.setItem(key, value);
   } catch {
     // Not remembered this time
   }
+}
+
+const loadChoice = () => load(STORAGE_KEY);
+const saveChoice = (value: string) => save(STORAGE_KEY, value);
+
+function loadHere(): Place | null {
+  try {
+    const { name, latitude, longitude } = JSON.parse(load(HERE_KEY) ?? 'null') ?? {};
+    if (typeof name !== 'string' || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    return { name, latitude, longitude, here: true };
+  } catch {
+    return null;
+  }
+}
+
+function saveHere({ name, latitude, longitude }: Place) {
+  save(HERE_KEY, JSON.stringify({ name, latitude, longitude }));
 }
 
 // The weather API wants at most 4 decimal places (about 10 m), and that's plenty
@@ -85,10 +104,11 @@ async function locationErrorMessage(err: GeolocationPositionError): Promise<stri
 }
 
 function App() {
-  // Coming back opens where you left off. Your position isn't stored: it's looked up again.
+  // Coming back opens where you left off: the state you picked, or the last spot "My location"
+  // found (looked up again on opening when the browser allows it)
   const [place, setPlace] = useState<Place | null>(() => {
     const saved = loadChoice();
-    return saved === HERE ? null : fromState(findState(saved) || DEFAULT_STATE);
+    return saved === HERE ? loadHere() : fromState(findState(saved) || DEFAULT_STATE);
   });
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
@@ -100,21 +120,27 @@ function App() {
     setPlace(p => p ?? fromState(DEFAULT_STATE));
   }
 
-  function locate() {
+  /**
+   * Find the device's position and show its forecast. `quiet` is for refreshing a spot that's
+   * already showing: no spinner, and if it fails the last spot just stays up.
+   */
+  function locate(quiet = false) {
     if (!('geolocation' in navigator)) {
-      fail(LOCATION_MESSAGES.unsupported);
+      if (!quiet) fail(LOCATION_MESSAGES.unsupported);
       return;
     }
     // Over plain http (anything but localhost), browsers refuse location without asking
     if (!window.isSecureContext) {
-      fail(LOCATION_MESSAGES.insecure);
+      if (!quiet) fail(LOCATION_MESSAGES.insecure);
       return;
     }
 
-    setLocating(true);
+    if (!quiet) setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setLocating(false);
+        // Picked a state while a quiet refresh was under way: that choice wins
+        if (quiet && loadChoice() !== HERE) return;
         const latitude = round4(coords.latitude);
         const longitude = round4(coords.longitude);
         // Same spot as before: keep the town name, since the forecast won't be fetched again
@@ -126,7 +152,7 @@ function App() {
       err => {
         // For devtools: code 1 denied, 2 unavailable, 3 timed out
         console.warn(`Geolocation failed (code ${err.code}): ${err.message}`);
-        locationErrorMessage(err).then(fail);
+        if (!quiet) locationErrorMessage(err).then(fail);
       },
       // A city-level fix is enough for a forecast, and a recent one saves battery
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 },
@@ -135,16 +161,23 @@ function App() {
 
   // Opened on "my location": look it up again only if the browser already allows it. Asking
   // on page load, without a click, gets a quiet prompt that's easy to miss, and Chrome blocks
-  // sites whose prompts keep getting ignored or closed. So otherwise show the default state
-  // and let "Use my location" ask.
+  // sites whose prompts keep getting ignored or closed. Installed apps (iOS especially) often
+  // forget the permission between launches, so otherwise keep showing the last spot found, or
+  // the default state if there isn't one, and let "Use my location" ask.
   useEffect(() => {
-    if (place !== null) return;
+    if (loadChoice() !== HERE) return;
+    const hasSpot = place !== null;
     locationPermission().then(state => {
-      // A browser that won't say (older Safari): ask as before, there's no other way to know
-      if (state === 'granted' || state === null) locate();
+      // A browser that won't say (older Safari) gets asked only if there's nothing to show
+      if (state === 'granted' || (state === null && !hasSpot)) locate(hasSpot);
       else setPlace(p => p ?? fromState(DEFAULT_STATE));
     });
   }, []);
+
+  // Remember the spot, and its town name once the weather API has named it
+  useEffect(() => {
+    if (place?.here) saveHere(place);
+  }, [place]);
 
   function handleStateSelect(name: string) {
     const state = findState(name) || DEFAULT_STATE;
@@ -160,7 +193,7 @@ function App() {
   return (
     <ThemeProvider theme={Theme}>
       <CssBaseline />
-      <Header place={place} onSelectState={handleStateSelect} onLocate={locate} />
+      <Header place={place} onSelectState={handleStateSelect} onLocate={() => locate()} />
       {place && <Week place={place} onPlaceName={handlePlaceName} />}
 
       <LoaderModal msg='Finding your location...' open={locating} />
