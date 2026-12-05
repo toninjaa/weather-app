@@ -20,6 +20,10 @@ export interface HalfDayWeather {
 export interface FullDayWeather {
   /** Calendar date at the forecast location (YYYY-MM-DD), used to find the day's hours. */
   date: string,
+  /** "Today", "Tonight" (a night-only card) or the weekday name. */
+  title: string,
+  /** "December 4th" */
+  dateLabel: string,
   dayDetailedForecast: string,
   dayIcon: string,
   dayName: string,

@@ -11,6 +11,7 @@ import { fetchLatestObservation, Observation } from '../utils/observations';
 import { WEATHER_API_ORIGIN, weatherApiUrl } from '../utils/weatherApi';
 import { fetchHourlyForecast, localDate } from '../utils/hourly';
 import { fetchPrecipGrid, periodAmounts, PrecipGrid } from '../utils/precipitation';
+import { dayName, formatDate } from '../utils/dayTitle';
 
 const SERVER_DOWN_MSG = 'We\'re sorry, the weather API\'s server is temporarily down. Please try again later';
 const OUTSIDE_US_MSG = 'The National Weather Service only has forecasts for the US and its territories, and your location is outside that area. Pick a state instead.';
@@ -42,9 +43,12 @@ export default function Week(props: Props) {
   // for a place we've since left are ignored
   const requestId = useRef(0);
 
-  function halfDaysToFullDays(day: HalfDayWeather, night: HalfDayWeather, grid: PrecipGrid | null): FullDayWeather {
+  function halfDaysToFullDays(day: HalfDayWeather, night: HalfDayWeather, grid: PrecipGrid | null, today: string): FullDayWeather {
+    const date = localDate(day.startTime);
     return {
-      date: localDate(day.startTime),
+      date,
+      title: dayName(date, today, false),
+      dateLabel: formatDate(date),
       dayDetailedForecast: day.detailedForecast,
       dayIcon: day.icon,
       dayName: day.name,
@@ -64,30 +68,50 @@ export default function Week(props: Props) {
     }
   }
 
-  function createFullDayArray(w: HalfDayWeather[], grid: PrecipGrid | null = null) {
-      const combinedForecast = [] as FullDayWeather[];
+  /** A card with only the night half ("Tonight", when checking in the evening). */
+  function nightOnlyDay(night: HalfDayWeather, grid: PrecipGrid | null, today: string): FullDayWeather {
+    const date = localDate(night.startTime);
+    return {
+      date,
+      title: dayName(date, today, true),
+      dateLabel: formatDate(date),
+      nightDetailedForecast: night.detailedForecast,
+      nightIcon: night.icon,
+      nightName: night.name,
+      nightPrecipAmounts: periodAmounts(night, grid),
+      nightProbabilityOfPrecipitation: { unitCode: night.probabilityOfPrecipitation.unitCode, value: night.probabilityOfPrecipitation.value },
+      nightShortForecast: night.shortForecast,
+      nightTemperature: night.temperature,
+      nightWindSpeed: night.windSpeed,
+    } as FullDayWeather;
+  }
 
-      w.forEach((a: HalfDayWeather, i: number) => {
-        if (w[i+1] !== undefined) {
-          // If we are checking the weather in the evening, there will be no 'day' info so just push night data
-          if (i == 0 && new Date(w[0].startTime).getDate() !== new Date(w[1].startTime).getDate()) {
-            combinedForecast.push({
-              date: localDate(w[0].startTime),
-              nightDetailedForecast: w[0].detailedForecast,
-              nightIcon: w[0].icon,
-              nightName: w[0].name,
-              nightPrecipAmounts: periodAmounts(w[0], grid),
-              nightProbabilityOfPrecipitation: { unitCode: w[0].probabilityOfPrecipitation.unitCode, value: w[0].probabilityOfPrecipitation.value },
-              nightShortForecast: w[0].shortForecast,
-              nightTemperature: w[0].temperature,
-              nightWindSpeed: w[0].windSpeed,
-            } as FullDayWeather)
-          }
-          if (new Date(a.startTime).getDate() === new Date(w[i+1].startTime).getDate()) {
-            combinedForecast.push(halfDaysToFullDays(a, w[i+1], grid))
-          }
+  function createFullDayArray(w: HalfDayWeather[], grid: PrecipGrid | null = null) {
+    const combinedForecast = [] as FullDayWeather[];
+    if (w.length === 0) return combinedForecast;
+
+    // Dates are the location's own (read from the ISO string), not the viewer's
+    const today = localDate(w[0].startTime);
+
+    for (let i = 0; i < w.length; i++) {
+      const period = w[i];
+      const next = w[i + 1];
+      const sameDateAsNext = next !== undefined && localDate(next.startTime) === localDate(period.startTime);
+
+      if (period.isDaytime) {
+        // Pair the day with that evening's night; a lone day at the end of the list is dropped
+        if (sameDateAsNext && !next.isDaytime) {
+          combinedForecast.push(halfDaysToFullDays(period, next, grid, today));
+          i++;
         }
-      });
+      } else if (i === 0) {
+        // A night followed by a day on the same date is "Overnight" (midnight to 6am),
+        // already covered by the Currently card, so it gets no card of its own.
+        // Otherwise it's "Tonight" and gets a night-only card.
+        const overnight = sameDateAsNext && next.isDaytime;
+        if (!overnight) combinedForecast.push(nightOnlyDay(period, grid, today));
+      }
+    }
 
     return combinedForecast;
   }
@@ -191,14 +215,14 @@ export default function Week(props: Props) {
     <>
       <Stack
         direction='column'
-        spacing={4}
+        spacing={{ xs: 2, sm: 4 }}
         sx={{ margin: { xs: '1em', sm: '2em' } }}
       >
         <Today period={weather.currentWeather} observation={weather.observation} />
         <Stack
           direction={{ xs: 'column', lg: 'row' }}
           useFlexGap
-          spacing={2}
+          spacing={{ xs: 1.25, sm: 2 }}
         >
           {weather.forecast.map((d: FullDayWeather, i: number) => (
             <Day key={i} d={d} i={i} handleDetailClick={handleDetailClick} />
